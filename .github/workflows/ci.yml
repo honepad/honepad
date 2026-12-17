@@ -41,7 +41,7 @@ jobs:
               - 'factory/**'
               - 'ci/npm/**'
               - 'scripts/**'
-              - 'setup.py'
+              - 'hatch_build.py'
               - 'pyproject.toml'
               - 'requirements-*.txt'
               - 'Makefile'
