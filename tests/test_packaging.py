@@ -81,7 +81,6 @@ def test_wheel_includes_langs_and_problems(tmp_path: Path) -> None:
 
 
 def test_wheel_built_from_sdist_uses_bundled_trees(tmp_path: Path) -> None:
-    import inspect
     import subprocess
     import sys
     import tarfile
@@ -99,10 +98,7 @@ def test_wheel_built_from_sdist_uses_bundled_trees(tmp_path: Path) -> None:
     extracted = tmp_path / "extracted"
     extracted.mkdir()
     with tarfile.open(sdists[0], "r:gz") as archive:
-        kwargs = {}
-        if "filter" in inspect.signature(tarfile.TarFile.extractall).parameters:
-            kwargs["filter"] = "data"
-        archive.extractall(extracted, **kwargs)
+        archive.extractall(extracted, filter="data")
     projects = [path for path in extracted.iterdir() if path.is_dir()]
     assert len(projects) == 1
     project = projects[0]
