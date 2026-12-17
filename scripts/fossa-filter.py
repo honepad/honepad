@@ -40,6 +40,13 @@ KNOWN_FALSE_POSITIVES: dict[str, set[str]] = {
     },
 }
 
+# Declared license of a build-backend dependency. pathspec is MPL-2.0.
+# It is installed only because hatchling needs it. The published
+# package does not depend on it, so the flag does not describe the wheel.
+ACCEPTED_BUILD_DEPS: dict[str, set[str]] = {
+    "pathspec": {"MPL-2.0"},
+}
+
 
 def extract_package(issue: dict) -> str:
     """Extract the package name from a FOSSA issue.
@@ -57,12 +64,13 @@ def extract_package(issue: dict) -> str:
 
 
 def is_false_positive(pkg: str, license_id: str, issue_type: str = "") -> bool:
-    """Return True if the (package, license) tuple is a documented FP."""
+    """Return True for a documented false positive or an accepted build dep."""
     del issue_type
-    allowed = KNOWN_FALSE_POSITIVES.get(pkg)
-    if not allowed:
-        return False
-    return license_id in allowed
+    for table in (KNOWN_FALSE_POSITIVES, ACCEPTED_BUILD_DEPS):
+        allowed = table.get(pkg)
+        if allowed and license_id in allowed:
+            return True
+    return False
 
 
 def load_issues(path: str) -> list[dict]:

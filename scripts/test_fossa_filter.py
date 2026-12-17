@@ -64,6 +64,32 @@ def test_dev_pin_false_positives_filtered():
     assert "3 issue(s)" in out
 
 
+def test_pathspec_build_dep_accepted():
+    issues = [
+        {
+            "revisionId": "pip+pathspec$1.1.1",
+            "license": "MPL-2.0",
+            "type": "policy_flag",
+        },
+    ]
+    rc, out = run_filter(issues)
+    assert rc == 0, f"Expected 0, got {rc}: {out}"
+    assert "1 issue(s)" in out
+
+
+def test_unknown_mpl_not_accepted():
+    issues = [
+        {
+            "revisionId": "pip+other$1.0.0",
+            "license": "MPL-2.0",
+            "type": "policy_flag",
+        },
+    ]
+    rc, out = run_filter(issues)
+    assert rc == 1, f"Expected 1, got {rc}: {out}"
+    assert "other" in out
+
+
 def test_genuine_issue_not_filtered():
     issues = [
         {
@@ -94,6 +120,8 @@ def test_usage_exit_2():
 if __name__ == "__main__":
     test_empty_issues()
     test_dev_pin_false_positives_filtered()
+    test_pathspec_build_dep_accepted()
+    test_unknown_mpl_not_accepted()
     test_genuine_issue_not_filtered()
     test_extract_package_from_revision_id()
     test_usage_exit_2()
