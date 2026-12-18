@@ -71,13 +71,22 @@ def test_wheel_includes_langs_and_problems(tmp_path: Path) -> None:
     assert len(wheels) == 1
     with zipfile.ZipFile(wheels[0]) as archive:
         names = archive.namelist()
-    assert any(name.endswith("honepad/_data/langs/catalog.json") for name in names)
-    hidden = (
-        "honepad/_data/problems/workers/hidden/level1.json",
-        "honepad/_data/problems/bank_system/hidden/level4.json",
-    )
-    for suffix in hidden:
-        assert any(name.endswith(suffix) for name in names)
+    assert "honepad/py.typed" in names
+    for tree in ("langs", "problems"):
+        prefix = f"honepad/_data/{tree}/"
+        packaged = {
+            name[len(prefix) :]
+            for name in names
+            if name.startswith(prefix) and not name.endswith("/")
+        }
+        checkout = {
+            path.relative_to(root / tree).as_posix()
+            for path in (root / tree).rglob("*")
+            if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
+        }
+        # Earlier tests compile Python solutions under langs/.
+        # Those bytecode files are not package data.
+        assert packaged == checkout, sorted(packaged.symmetric_difference(checkout))
 
 
 def test_wheel_built_from_sdist_uses_bundled_trees(tmp_path: Path) -> None:
@@ -174,6 +183,82 @@ def test_editable_install_reads_checkout_not_bundled_data(tmp_path: Path) -> Non
     env.pop("HONEPAD_ROOT", None)
     env["PYTHONPATH"] = ""
     subprocess.run([str(py), str(probe)], check=True, env=env)
+
+
+def test_installed_wheel_reads_bundled_data(tmp_path: Path) -> None:
+    import os
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    trace = root / "problems" / "workers" / "cases" / "level1.json"
+    assert trace.is_file()
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    subprocess.run(
+        [sys.executable, "-m", "pip", "wheel", str(root), "-w", str(dist), "--no-deps"],
+        check=True,
+        cwd=root,
+    )
+    wheels = list(dist.glob("honepad-*.whl"))
+    assert len(wheels) == 1
+    venv = tmp_path / "venv"
+    subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+    if sys.platform == "win32":
+        py = venv / "Scripts" / "python.exe"
+        honepad = venv / "Scripts" / "honepad.exe"
+    else:
+        py = venv / "bin" / "python"
+        honepad = venv / "bin" / "honepad"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    subprocess.run(
+        [str(py), "-m", "pip", "install", "--no-deps", str(wheels[0])],
+        check=True,
+        cwd=outside,
+    )
+    assert honepad.is_file(), honepad
+    env = os.environ.copy()
+    env.pop("HONEPAD_ROOT", None)
+    env["PYTHONPATH"] = ""
+    env["PYTHONIOENCODING"] = "utf-8"
+    langs = subprocess.run(
+        [str(honepad), "langs"],
+        check=True,
+        cwd=outside,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert "languages runner=" in langs.stdout
+    probe = outside / "probe_wheel.py"
+    probe.write_text(
+        "\n".join(
+            (
+                "from pathlib import Path",
+                "import honepad.catalog as catalog",
+                f"checkout = Path({str(root)!r})",
+                "resolved = catalog.repo_root().resolve()",
+                "mod = Path(catalog.__file__).resolve()",
+                "assert checkout.resolve() not in mod.parents, mod",
+                "assert resolved != checkout.resolve(), resolved",
+                "assert checkout.resolve() not in resolved.parents, resolved",
+                "assert resolved.name == '_data', resolved",
+                "catalog_path = resolved / 'langs' / 'catalog.json'",
+                "got_catalog = catalog_path.read_text(encoding='utf-8')",
+                "want_catalog = (checkout / 'langs' / 'catalog.json').read_text(encoding='utf-8')",
+                "assert got_catalog == want_catalog, catalog_path",
+                "trace = resolved / 'problems' / 'workers' / 'cases' / 'level1.json'",
+                "want = checkout / 'problems' / 'workers' / 'cases' / 'level1.json'",
+                "got = trace.read_text(encoding='utf-8')",
+                "assert got == want.read_text(encoding='utf-8'), trace",
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    subprocess.run([str(py), str(probe)], check=True, cwd=outside, env=env)
 
 
 def test_hook_prefers_checkout_marker_over_bundled_copy(tmp_path: Path) -> None:
