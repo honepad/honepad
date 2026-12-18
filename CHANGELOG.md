@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.10](https://github.com/honepad/honepad/compare/v0.2.9...v0.2.10) (2026-12-18)
+
+
+### Dependencies
+
+* Bump the pip-minor-patch group with 2 updates ([#358](https://github.com/honepad/honepad/issues/358)) ([fd8f180](https://github.com/honepad/honepad/commit/fd8f1800e590e2961d586c447aa3c98570e918c0))
+
 ## [0.2.9](https://github.com/honepad/honepad/compare/v0.2.8...v0.2.9) (2026-11-25)
 
 
