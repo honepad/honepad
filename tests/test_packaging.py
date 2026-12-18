@@ -82,9 +82,11 @@ def test_wheel_includes_langs_and_problems(tmp_path: Path) -> None:
         checkout = {
             path.relative_to(root / tree).as_posix()
             for path in (root / tree).rglob("*")
-            if path.is_file()
+            if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
         }
-        assert packaged == checkout
+        # Earlier tests compile Python solutions under langs/.
+        # Those bytecode files are not package data.
+        assert packaged == checkout, sorted(packaged.symmetric_difference(checkout))
 
 
 def test_wheel_built_from_sdist_uses_bundled_trees(tmp_path: Path) -> None:
