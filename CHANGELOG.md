@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.11](https://github.com/honepad/honepad/compare/v0.2.10...v0.2.11) (2026-12-22)
+
+
+### Bug Fixes
+
+* pin Windows colorama in the hashed dev lock ([#369](https://github.com/honepad/honepad/issues/369)) ([d501f3d](https://github.com/honepad/honepad/commit/d501f3dfcce848149f23b884aad5059c5462b621))
+
+
+### Dependencies
+
+* Bump ruff from 0.17.7 to 0.17.8 in the pip-minor-patch group ([#366](https://github.com/honepad/honepad/issues/366)) ([0f7e49b](https://github.com/honepad/honepad/commit/0f7e49b9669785b0f3a6ddd66d1c933606dcaf40))
+
 ## [0.2.10](https://github.com/honepad/honepad/compare/v0.2.9...v0.2.10) (2026-12-18)
 
 
