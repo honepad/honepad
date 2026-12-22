@@ -129,6 +129,13 @@ def test_dev_ruff_pin_matches_ci() -> None:
     assert "ruff>=" not in pyproject
 
 
+def test_dev_lock_pins_windows_colorama() -> None:
+    dev = (ROOT / "requirements-dev.txt").read_text()
+    assert 'colorama==0.4.6 ; sys_platform == "win32"' in dev
+    source = (ROOT / "requirements-dev.in").read_text()
+    assert 'colorama==0.4.6 ; sys_platform == "win32"' in source
+
+
 def test_security_workflow_audits_hashed_python_locks() -> None:
     text = (ROOT / ".github/workflows/security.yml").read_text()
     assert "pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266" in text
